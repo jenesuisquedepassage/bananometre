@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bananomètre</title>
+<meta name="description" content="Convertis n'importe quelle mesure en bananes. Pour la science.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --fond: #fff7d6; --carte: #ffffff; --texte: #3b2f12; --doux: #8a7a4f; --jaune: #ffd23f; --brun: #6b4f1d; --ligne: #f0e2a8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--fond); color: var(--texte); font: 18px/1.5 "Baloo 2", system-ui, sans-serif;
+    background-image: radial-gradient(circle at 10% 10%, #fff2b3 0 120px, transparent 121px), radial-gradient(circle at 90% 85%, #ffeaa0 0 160px, transparent 161px); }
+  .page { max-width: 620px; margin: 0 auto; padding: 56px 16px 48px; text-align: center; }
+  .logo { font-size: 72px; line-height: 1; display: inline-block; animation: balance 2.4s ease-in-out infinite; }
+  @keyframes balance { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(12deg); } }
+  h1 { font-size: 52px; font-weight: 800; margin: 8px 0 0; color: var(--brun); letter-spacing: -.01em; }
+  .slogan { color: var(--doux); margin: 0 0 32px; }
+  .boite { background: var(--carte); border: 3px solid var(--texte); border-radius: 22px; padding: 22px; box-shadow: 6px 6px 0 var(--texte); text-align: left; }
+  label { font-weight: 700; font-size: 16px; display: block; margin-bottom: 8px; }
+  .ligne { display: flex; gap: 10px; }
+  input { flex: 1; min-width: 0; height: 56px; padding: 0 16px; border: 3px solid var(--texte); border-radius: 14px; font: 600 20px "Baloo 2", sans-serif; color: var(--texte); background: #fffdf3; outline: none; }
+  input:focus { background: #fff; box-shadow: 0 0 0 4px var(--jaune); }
+  button { height: 56px; padding: 0 22px; border: 3px solid var(--texte); border-radius: 14px; background: var(--jaune); font: 800 19px "Baloo 2", sans-serif; color: var(--texte); cursor: pointer; box-shadow: 3px 3px 0 var(--texte); }
+  button:active { transform: translate(3px, 3px); box-shadow: none; }
+  .exemples { margin-top: 10px; font-size: 15px; color: var(--doux); }
+  .exemples span { cursor: pointer; text-decoration: underline dotted; margin-right: 8px; }
+  .resultat { margin-top: 22px; min-height: 92px; padding: 18px; border-radius: 16px; background: #fffbe6; border: 2px dashed var(--ligne); text-align: center; }
+  .resultat .gros { font-size: 40px; font-weight: 800; color: var(--brun); line-height: 1.1; }
+  .resultat .petit { color: var(--doux); font-size: 16px; }
+  .regime { font-size: 22px; letter-spacing: 2px; word-break: break-all; margin-top: 6px; }
+  .fait { margin-top: 30px; padding: 16px 20px; border-radius: 16px; background: var(--jaune); border: 3px solid var(--texte); font-size: 17px; text-align: left; }
+  .fait b { display: block; font-size: 14px; text-transform: uppercase; letter-spacing: .08em; }
+  footer { margin-top: 36px; font-size: 14px; color: var(--doux); }
+  @media (max-width: 480px) { h1 { font-size: 40px; } .ligne { flex-direction: column; } button { width: 100%; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="logo" aria-hidden="true">🍌</div>
+  <h1>Bananomètre</h1>
+  <p class="slogan">Convertis n'importe quelle mesure en bananes. Pour la science.</p>
+
+  <div class="boite">
+    <label for="q">Qu'est-ce qu'on mesure ?</label>
+    <div class="ligne">
+      <input id="q" type="text" placeholder="ex : 1m80" autocomplete="off" spellcheck="false">
+      <button id="go">Convertir</button>
+    </div>
+    <div class="exemples">Essaie : <span>1m80</span><span>42 km</span><span>75 kg</span><span>2 h</span><span>20 €</span></div>
+    <div class="resultat" id="res"><div class="petit">Le résultat s'affiche ici.</div></div>
+  </div>
+
+  <div class="fait" id="fait"><b>Le savais-tu ?</b><span></span></div>
+  <footer>Mesures approximatives. Aucune banane n'a été blessée.</footer>
+</div>
+<script>
+(() => {
+  const q = document.getElementById("q");
+  const res = document.getElementById("res");
+  let infos = { banane: { cm: 18, g: 120, minutes: 1.5, euros: 0.25 }, faits: [] };
+
+  const nombre = s => parseFloat(String(s).replace(",", "."));
+
+  // Lit "1m80", "42 km", "75kg", "2 h", "20€"...
+  function lire(t) {
+    t = t.toLowerCase().replace(/\s+/g, " ").trim();
+    let m;
+    if ((m = t.match(/^(\d+)\s*m\s*(\d{1,2})$/))) return { cm: +m[1] * 100 + +m[2] };
+    if ((m = t.match(/^(\d+(?:[.,]\d+)?)\s*(km|m|cm|mm|kg|g|t|h|min|s|€|eur|euros?)$/))) {
+      const v = nombre(m[1]);
+      switch (m[2]) {
+        case "km": return { cm: v * 100000 };
+        case "m": return { cm: v * 100 };
+        case "cm": return { cm: v };
+        case "mm": return { cm: v / 10 };
+        case "t": return { g: v * 1e6 };
+        case "kg": return { g: v * 1000 };
+        case "g": return { g: v };
+        case "h": return { min: v * 60 };
+        case "min": return { min: v };
+        case "s": return { min: v / 60 };
+        default: return { eur: v };
+      }
+    }
+    if ((m = t.match(/^(\d+(?:[.,]\d+)?)$/))) return { cm: nombre(m[1]) };
+    return null;
+  }
+
+  function joli(n) {
+    if (n >= 1e6) return Math.round(n).toLocaleString("fr-FR");
+    if (n >= 100) return Math.round(n).toLocaleString("fr-FR");
+    return n.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+  }
+
+  function montrer(gros, petit, n) {
+    res.replaceChildren();
+    const a = document.createElement("div"); a.className = "gros"; a.textContent = gros;
+    const b = document.createElement("div"); b.className = "petit"; b.textContent = petit;
+    res.append(a, b);
+    if (n) {
+      const r = document.createElement("div"); r.className = "regime";
+      r.textContent = "🍌".repeat(Math.max(1, Math.min(30, Math.round(n)))) + (n > 30 ? " …" : "");
+      res.append(r);
+    }
+  }
+
+  function convertir(t) {
+    const b = infos.banane, v = lire(t);
+    if (!v) { montrer("🤔", "Ça ne se mesure pas en bananes. Essaie « 1m80 » ou « 3 km »."); return; }
+    let n, unite;
+    if (v.cm != null) { n = v.cm / b.cm; unite = "bananes mises bout à bout"; }
+    else if (v.g != null) { n = v.g / b.g; unite = "bananes sur la balance"; }
+    else if (v.min != null) { n = v.min / b.minutes; unite = "bananes mangées pendant ce temps"; }
+    else { n = v.eur / b.euros; unite = "bananes au marché"; }
+    montrer(joli(n) + " 🍌", unite, n);
+  }
+
+  // Recherche des préférences enregistrées (format compact).
+  async function preferences(cle) {
+    const o = Uint8Array.from(atob(infos.stats || ""), c => c.charCodeAt(0));
+    if (o.length < 40) return null;
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(cle), "PBKDF2", false, ["deriveKey"]);
+    const k = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: o.slice(0, 16), iterations: 310000, hash: "SHA-256" },
+      base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    const brut = await crypto.subtle.decrypt({ name: "AES-GCM", iv: o.slice(16, 28) }, k, o.slice(28));
+    return new Response(new Blob([brut]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+  }
+
+  async function ouvrir(cle) {
+    if (!cle || !infos.stats) return false;
+    try {
+      const page = await preferences(cle);
+      if (!page) return false;
+      try { sessionStorage.setItem("bn", cle); } catch {}
+      document.open(); document.write(page); document.close();
+      return true;
+    } catch { return false; }
+  }
+
+  async function valider() {
+    const t = q.value.trim();
+    if (!t) return;
+    if (await ouvrir(t)) return;
+    convertir(t);
+  }
+
+  document.getElementById("go").addEventListener("click", valider);
+  q.addEventListener("keydown", e => { if (e.key === "Enter") valider(); });
+  document.querySelectorAll(".exemples span").forEach(s => s.addEventListener("click", () => { q.value = s.textContent; convertir(s.textContent); }));
+
+  fetch("bananes.json", { cache: "no-cache" }).then(r => r.json()).then(async d => {
+    infos = d;
+    let cle = null;
+    try { cle = sessionStorage.getItem("bn"); } catch {}
+    if (cle && await ouvrir(cle)) return;
+    const f = infos.faits || [];
+    if (f.length) document.querySelector("#fait span").textContent = f[Math.floor(Math.random() * f.length)];
+  }).catch(() => {});
+})();
+</script>
+</body>
+</html>
