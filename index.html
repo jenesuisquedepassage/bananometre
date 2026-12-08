@@ -58,6 +58,16 @@
 </div>
 <script>
 (() => {
+  // Compteur de visites : une par navigateur et par jour. Ouvrir la page avec #moi exclut ce navigateur.
+  try {
+    if (location.hash === "#moi") { localStorage.setItem("bn-moi", "1"); history.replaceState(null, "", location.pathname); }
+    const jour = new Date().toISOString().slice(0, 10);
+    if (!localStorage.getItem("bn-moi") && localStorage.getItem("bn-jour") !== jour) {
+      localStorage.setItem("bn-jour", jour);
+      new Image().src = "https://hits.sh/jenesuisquedepassage.github.io/bananometre.svg";
+    }
+  } catch {}
+
   const q = document.getElementById("q");
   const res = document.getElementById("res");
   let infos = { banane: { cm: 18, g: 120, minutes: 1.5, euros: 0.25 }, faits: [] };
