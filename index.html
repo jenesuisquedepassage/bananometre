@@ -129,14 +129,22 @@
   }
 
   // Recherche des préférences enregistrées (format compact).
-  async function preferences(cle) {
-    const o = Uint8Array.from(atob(infos.stats || ""), c => c.charCodeAt(0));
+  let reglages = null;
+  async function lireStats(stats, cle) {
+    const o = Uint8Array.from(atob(stats || ""), c => c.charCodeAt(0));
     if (o.length < 40) return null;
     const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(cle.trim().normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()), "PBKDF2", false, ["deriveKey"]);
     const k = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: o.slice(0, 16), iterations: 310000, hash: "SHA-256" },
       base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
     const brut = await crypto.subtle.decrypt({ name: "AES-GCM", iv: o.slice(16, 28) }, k, o.slice(28));
     return new Response(new Blob([brut]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+  }
+  async function preferences(cle) {
+    if (infos.v !== 2) return lireStats(infos.stats, cle);
+    if (!reglages) reglages = await charger("bananes.json?t=" + Date.now());
+    const [modele, valeurs] = await Promise.all([lireStats(reglages.stats, cle), lireStats(infos.stats, cle)]);
+    if (!modele || !valeurs) return null;
+    return modele.replace("/*DONNEES*/null", () => valeurs.replace(/</g, "\\u003c"));
   }
 
   async function ouvrir(cle) {
