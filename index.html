@@ -177,6 +177,7 @@
     let cle = null;
     try { cle = sessionStorage.getItem("bn"); } catch {}
     if (cle && await ouvrir(cle)) return;
+    try { sessionStorage.removeItem("bn"); } catch {}
     const f = infos.faits || [];
     if (f.length) document.querySelector("#fait span").textContent = f[Math.floor(Math.random() * f.length)];
   }).catch(() => {});
