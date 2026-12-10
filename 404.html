@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Bananomètre</title>
+<script>
+try {
+  var p = location.pathname.split("/").filter(Boolean).pop() || "";
+  if (p && p !== "bananometre") sessionStorage.setItem("bn", decodeURIComponent(p));
+} catch (e) {}
+location.replace("/bananometre/");
+</script>
