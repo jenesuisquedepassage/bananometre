@@ -144,7 +144,8 @@
     if (!reglages) reglages = await charger("bananes.json?t=" + Date.now());
     const [modele, valeurs] = await Promise.all([lireStats(reglages.stats, cle), lireStats(infos.stats, cle)]);
     if (!modele || !valeurs) return null;
-    return modele.replace("/*DONNEES*/null", () => valeurs.replace(/</g, "\\u003c"));
+    return modele.replace("/*DONNEES*/null", () => valeurs.replace(/</g, "\\u003c"))
+      .replace(/<head[^>]*>/i, m => m + '<meta name="referrer" content="no-referrer">');
   }
 
   async function ouvrir(cle) {
@@ -154,6 +155,8 @@
       if (!page) return false;
       try { sessionStorage.setItem("bn", cle); } catch {}
       document.open(); document.write(page); document.close();
+      // Lien à mettre en favori : l'adresse garde le code après « # » (jamais envoyé au serveur).
+      try { history.replaceState(null, "", location.pathname + "#c=" + encodeURIComponent(cle.trim().normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase())); } catch {}
       return true;
     } catch { return false; }
   }
@@ -175,9 +178,12 @@
   charger(SOURCE + "?t=" + Date.now()).catch(() => charger("bananes.json")).then(async d => {
     infos = d;
     let cle = null;
-    try { cle = sessionStorage.getItem("bn"); } catch {}
+    const lien = location.hash.match(/^#c=(.+)$/);
+    if (lien) try { cle = decodeURIComponent(lien[1]); } catch {}
+    if (!cle) try { cle = sessionStorage.getItem("bn"); } catch {}
     if (cle && await ouvrir(cle)) return;
     try { sessionStorage.removeItem("bn"); } catch {}
+    if (lien) history.replaceState(null, "", location.pathname);
     const f = infos.faits || [];
     if (f.length) document.querySelector("#fait span").textContent = f[Math.floor(Math.random() * f.length)];
   }).catch(() => {});
